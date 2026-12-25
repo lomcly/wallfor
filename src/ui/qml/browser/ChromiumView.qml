@@ -284,6 +284,20 @@ WebEngineView {
         pageMenu.openFor(request)
     }
 
+    // The Menu ListView reserves space even for invisible rows. Use the
+    // request state directly so layout is correct before the popup opens.
+    component PageAction: ContextAction {
+        required property bool available
+        visible: available
+        height: available ? implicitHeight : 0
+    }
+
+    component PageSeparator: MenuSeparator {
+        required property bool available
+        visible: available
+        height: available ? implicitHeight : 0
+    }
+
     Menu {
         id: pageMenu
         width: 250
@@ -291,91 +305,95 @@ WebEngineView {
         background: Rectangle { radius: Theme.radius; color: Theme.surface; border.color: Theme.line }
 
         property var ctxRequest: null
+        readonly property bool hasLink: !!ctxRequest && !!ctxRequest.linkUrl.toString()
+        readonly property bool hasMedia: !!ctxRequest && !!ctxRequest.mediaUrl.toString()
+        readonly property bool hasSelection: !!ctxRequest && !!ctxRequest.selectedText
+        readonly property bool editable: !!ctxRequest && ctxRequest.isContentEditable
 
         function openFor(req) {
             ctxRequest = req
             popup(view, req.position.x, req.position.y)
         }
 
-        ContextAction {
-            visible: !!pageMenu.ctxRequest && !!pageMenu.ctxRequest.linkUrl.toString()
+        PageAction {
+            available: pageMenu.hasLink
             text: "Открыть ссылку в новой вкладке"
             onTriggered: if (pageMenu.ctxRequest && pageMenu.ctxRequest.linkUrl.toString())
                 app.newTab(pageMenu.ctxRequest.linkUrl.toString(), true)
         }
-        ContextAction {
-            visible: !!pageMenu.ctxRequest && !!pageMenu.ctxRequest.linkUrl.toString()
+        PageAction {
+            available: pageMenu.hasLink
             text: "Открыть ссылку в фоне"
             onTriggered: if (pageMenu.ctxRequest && pageMenu.ctxRequest.linkUrl.toString())
                 app.newTab(pageMenu.ctxRequest.linkUrl.toString(), false)
         }
-        ContextAction {
-            visible: !!pageMenu.ctxRequest && !!pageMenu.ctxRequest.linkUrl.toString()
+        PageAction {
+            available: pageMenu.hasLink
             text: "Открыть в разделённом виде"
             onTriggered: if (pageMenu.ctxRequest && pageMenu.ctxRequest.linkUrl.toString())
                 app.openLinkInSplit(pageMenu.ctxRequest.linkUrl.toString())
         }
-        ContextAction {
-            visible: !!pageMenu.ctxRequest && !!pageMenu.ctxRequest.linkUrl.toString()
+        PageAction {
+            available: pageMenu.hasLink
             text: "Копировать адрес ссылки"
             onTriggered: if (pageMenu.ctxRequest && pageMenu.ctxRequest.linkUrl.toString())
                 core.copyToClipboard(pageMenu.ctxRequest.linkUrl.toString())
         }
-        MenuSeparator { visible: !!pageMenu.ctxRequest && !!pageMenu.ctxRequest.linkUrl.toString() }
+        PageSeparator { available: pageMenu.hasLink }
 
-        ContextAction {
-            visible: !!pageMenu.ctxRequest && !!pageMenu.ctxRequest.mediaUrl.toString()
+        PageAction {
+            available: pageMenu.hasMedia
             text: "Открыть изображение в новой вкладке"
             onTriggered: if (pageMenu.ctxRequest && pageMenu.ctxRequest.mediaUrl.toString())
                 app.newTab(pageMenu.ctxRequest.mediaUrl.toString(), true)
         }
-        ContextAction {
-            visible: !!pageMenu.ctxRequest && !!pageMenu.ctxRequest.mediaUrl.toString()
+        PageAction {
+            available: pageMenu.hasMedia
             text: "Копировать адрес изображения"
             onTriggered: if (pageMenu.ctxRequest && pageMenu.ctxRequest.mediaUrl.toString())
                 core.copyToClipboard(pageMenu.ctxRequest.mediaUrl.toString())
         }
-        ContextAction {
-            visible: !!pageMenu.ctxRequest && !!pageMenu.ctxRequest.mediaUrl.toString()
+        PageAction {
+            available: pageMenu.hasMedia
             text: "Сохранить изображение"
             onTriggered: view.triggerWebAction(WebEngineView.DownloadImageToDisk)
         }
-        MenuSeparator { visible: !!pageMenu.ctxRequest && !!pageMenu.ctxRequest.mediaUrl.toString() }
+        PageSeparator { available: pageMenu.hasMedia }
 
-        ContextAction {
-            visible: !!pageMenu.ctxRequest && !!pageMenu.ctxRequest.selectedText
+        PageAction {
+            available: pageMenu.hasSelection
             text: "Копировать"
             onTriggered: if (pageMenu.ctxRequest) core.copyToClipboard(pageMenu.ctxRequest.selectedText)
         }
-        ContextAction {
-            visible: !!pageMenu.ctxRequest && !!pageMenu.ctxRequest.selectedText
+        PageAction {
+            available: pageMenu.hasSelection
             text: "Искать в интернете"
             onTriggered: if (pageMenu.ctxRequest && pageMenu.ctxRequest.selectedText)
                 app.newTab(pageMenu.ctxRequest.selectedText.trim(), true)
         }
-        MenuSeparator { visible: !!pageMenu.ctxRequest && !!pageMenu.ctxRequest.selectedText }
+        PageSeparator { available: pageMenu.hasSelection }
 
-        ContextAction {
-            visible: !!pageMenu.ctxRequest && pageMenu.ctxRequest.isContentEditable
+        PageAction {
+            available: pageMenu.editable
             text: "Отменить"
             onTriggered: view.triggerWebAction(WebEngineView.Undo)
         }
-        ContextAction {
-            visible: !!pageMenu.ctxRequest && pageMenu.ctxRequest.isContentEditable
+        PageAction {
+            available: pageMenu.editable
             text: "Вырезать"
             onTriggered: view.triggerWebAction(WebEngineView.Cut)
         }
-        ContextAction {
-            visible: !!pageMenu.ctxRequest && pageMenu.ctxRequest.isContentEditable
+        PageAction {
+            available: pageMenu.editable
             text: "Вставить"
             onTriggered: view.triggerWebAction(WebEngineView.Paste)
         }
-        ContextAction {
-            visible: !!pageMenu.ctxRequest && pageMenu.ctxRequest.isContentEditable
+        PageAction {
+            available: pageMenu.editable
             text: "Выделить всё"
             onTriggered: view.triggerWebAction(WebEngineView.SelectAll)
         }
-        MenuSeparator { visible: !!pageMenu.ctxRequest && pageMenu.ctxRequest.isContentEditable }
+        PageSeparator { available: pageMenu.editable }
 
         ContextAction {
             text: "Назад"
