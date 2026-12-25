@@ -1,11 +1,19 @@
 # Wallfor
 
-Wallfor — настольный браузер для Fedora. Chromium (Qt WebEngine) занимает основную область окна. Рабочие пространства и разделы находятся слева, сведения о сети, приватности и безопасности открываются справа.
+Wallfor — настольный браузер на Rust и Qt WebEngine. Chromium (Qt WebEngine) занимает основную область окна. Рабочие пространства и разделы находятся слева, сведения о сети, приватности и безопасности открываются справа.
+
+## Настольные платформы
+
+[Выпуски](https://github.com/lomcly/wallfor/releases) · [Инструкции для Windows, macOS и Linux](README.md#desktop-builds)
+
+Для загрузки сайтов нужен локальный SOCKS-сервис Tor на порту 9150 или 9050. В Windows и macOS сначала запустите Tor Browser и дождитесь подключения. Если сервис недоступен, Wallfor не переключается на прямой маршрут.
+
+Сведения о сети и защите зависят от ОС. В Windows используются системные команды PowerShell, в macOS — сетевые утилиты, проверка брандмауэра и SIP. Встраивание окон X11 и настройки системных кодеков Fedora доступны только в соответствующем окружении Linux. Описанные ниже команды Fedora и пути Linux относятся к Linux.
 
 ## Сборка на Fedora
 
 ```bash
-sudo dnf install cargo gcc-c++ cmake libxcb-devel qt6-qtbase-devel qt6-qtdeclarative-devel qt6-qtwebengine-devel
+sudo dnf install tor cargo gcc-c++ cmake libxcb-devel qt6-qtbase-devel qt6-qtdeclarative-devel qt6-qtwebengine-devel
 cmake -S . -B build
 cmake --build build --parallel
 ./build/wallfor

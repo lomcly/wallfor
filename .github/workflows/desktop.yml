@@ -26,3 +26,55 @@ jobs:
         run: cmake --build build --config Release --parallel 3
       - name: Verify install layout
         run: cmake --install build --config Release --prefix stage
+      - name: Validate Linux QML
+        if: runner.os == 'Linux'
+        run: QT_QPA_PLATFORM=offscreen stage/libexec/wallfor --check-ui
+      - name: Package Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          windeployqt --release --qmldir src/ui/qml stage/bin/wallfor.exe
+          if ($LASTEXITCODE) { exit 1 }
+          $env:QT_QPA_PLATFORM = 'offscreen'
+          stage/bin/wallfor.exe --check-ui
+          if ($LASTEXITCODE) { exit 1 }
+          Copy-Item README.md,README.ru.md,THIRD_PARTY.md stage/bin/
+          7z a -tzip Wallfor-Windows-x64.zip ./stage/bin/*
+      - name: Package macOS
+        if: runner.os == 'macOS'
+        run: |
+          macdeployqt stage/wallfor.app -qmldir=src/ui/qml -always-overwrite
+          codesign --force --deep --sign - stage/wallfor.app
+          codesign --verify --deep stage/wallfor.app
+          QT_QPA_PLATFORM=offscreen stage/wallfor.app/Contents/MacOS/wallfor --check-ui
+          cp README.md README.ru.md THIRD_PARTY.md stage/
+          ditto -c -k --sequesterRsrc stage "Wallfor-macOS-$(uname -m).zip"
+      - uses: actions/upload-artifact@v4
+        if: runner.os != 'Linux'
+        with:
+          name: package-${{ runner.os }}
+          path: Wallfor-*.zip
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
+
+  release:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    needs: desktop
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: package-*
+          merge-multiple: true
+      - name: Attach verified desktop packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: v0.1.0
+        run: |
+          sha256sum Wallfor-*.zip > SHA256SUMS-desktop.txt
+          test "$(gh api repos/"$GH_REPO"/git/ref/tags/"$TAG" --jq .object.sha)" = "$GITHUB_SHA"
+          gh release upload "$TAG" Wallfor-*.zip SHA256SUMS-desktop.txt

@@ -13,6 +13,7 @@
 #include <QProcess>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
+#include <QQmlComponent>
 #include <QQuickStyle>
 #include <QQuickWindow>
 #include <QRegularExpression>
@@ -187,6 +188,38 @@ int main(int argc, char **argv)
         }
     }
 
+    // Validate the embedded UI without activating a real session or starting services.
+    if (argc == 2 && QByteArray(argv[1]) == "--check-ui") {
+        QtWebEngineQuick::initialize();
+        QGuiApplication checkApp(argc, argv);
+        QQuickStyle::setStyle(QStringLiteral("Basic"));
+        QQmlEngine checkEngine;
+        QQmlComponent component(&checkEngine, QUrl(QStringLiteral("qrc:/Main.qml")),
+                                QQmlComponent::PreferSynchronous);
+        if (!component.isReady()) {
+            qCritical().noquote() << component.errorString();
+            return 1;
+        }
+        return 0;
+    }
+    if (x11Host) {
+        lockPath = storage + QStringLiteral("/x11.lock");
+        sessionPath = storage + QStringLiteral("/x11-session.json");
+    }
+    for (int i = 1; i < argc; ++i) {
+        if (QByteArray(argv[i]) != "--chromium-profile")
+            continue;
+        if (++i >= argc || x11Host || !isolatedProfile.isEmpty())
+            return 1;
+        const QString id = QString::fromUtf8(argv[i]);
+        static const QRegularExpression validId(QStringLiteral(R"(\A[A-Za-z0-9_-]{1,100}\z)"));
+        if (!validId.match(id).hasMatch()) return 1;
+        isolatedProfile = WallforBridge::readProfile(sessionPath, id);
+        if (isolatedProfile.isEmpty()) return 1;
+        const QString key = QString::fromLatin1(QCryptographicHash::hash(id.toUtf8(), QCryptographicHash::Sha256).toHex());
+        sessionPath = storage + "/profile-" + key + ".json";
+        lockPath = storage + "/profile-" + key + ".lock";
+    }
     const auto torProxy = ensureTorDaemonRunning();
     qputenv("TZ", "UTC");
 

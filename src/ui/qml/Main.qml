@@ -213,7 +213,7 @@ ApplicationWindow {
     }
     function createProfile(name, temporary) {
         const item = newProfile(name, temporary)
-        const generated = Fingerprint.generate("linux", WebEngine.defaultProfile.httpUserAgent, "")
+        const generated = Fingerprint.generate(Qt.platform.os === "windows" ? "windows" : Qt.platform.os === "osx" ? "mac" : "linux", WebEngine.defaultProfile.httpUserAgent, "")
         if (generated) Object.assign(item, generated)
         state.profiles.push(item)
         changed()
