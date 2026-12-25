@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Wallfor
+Comment=Browser workspaces and local network audit
+Comment[ru]=Рабочие пространства браузера и локальный аудит сети
+Exec=wallfor
+Icon=wallfor
+Terminal=false
+StartupWMClass=wallfor
+StartupNotify=true
+Categories=Network;WebBrowser;

@@ -1,0 +1,20 @@
+#!/bin/sh
+
+prefix=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd) || exit 1
+media="${XDG_DATA_HOME:-$HOME/.local/share}/wallfor/media"
+
+# Use the optional Fedora codec build only with its matching system FFmpeg ABI.
+if [ -r "$media/fedora-ffmpeg-version" ] && [ -f "$media/libavcodec.so.62" ] &&
+    command -v rpm >/dev/null 2>&1; then
+    read -r expected_version < "$media/fedora-ffmpeg-version"
+    system_version=$(rpm -q --qf '%{VERSION}' libavcodec-free 2>/dev/null)
+    case "$expected_version" in
+        "$system_version"|"$system_version"-*)
+            if [ -n "$system_version" ]; then
+                export LD_LIBRARY_PATH="$media${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+            fi
+            ;;
+    esac
+fi
+
+exec "$prefix/libexec/wallfor" "$@"
