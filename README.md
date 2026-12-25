@@ -1,4 +1,4 @@
-<img src="./wallfor-header.svg" width="100%" alt="Wallfor — A desktop workspace browser">
+<img src="./wallfor-header.svg" width="100%" alt="Wallfor — A wall for your privacy.">
 
 <p align="center">
   <img src="./rust.svg" alt="Rust 2024 edition">
