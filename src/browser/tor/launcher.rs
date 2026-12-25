@@ -1,9 +1,11 @@
+#[cfg(target_os = "linux")]
 use std::{
     fs,
     os::unix::fs::PermissionsExt,
     path::{Path, PathBuf},
 };
 
+#[cfg(target_os = "linux")]
 pub fn validate(value: &str) -> Result<PathBuf, &'static str> {
     let path = Path::new(value);
     if !path.is_absolute()
@@ -25,6 +27,7 @@ pub fn validate(value: &str) -> Result<PathBuf, &'static str> {
     Ok(canonical)
 }
 
+#[cfg(target_os = "linux")]
 pub fn discover(data: &Path, home: &Path, downloads: &Path) -> Option<PathBuf> {
     let launcher = "start-tor-browser.desktop";
     let arch = if std::env::consts::ARCH == "x86" {
@@ -46,4 +49,40 @@ pub fn discover(data: &Path, home: &Path, downloads: &Path) -> Option<PathBuf> {
     candidates
         .iter()
         .find_map(|path| validate(path.to_str()?).ok())
+}
+
+#[cfg(not(target_os = "linux"))]
+use std::path::{Path, PathBuf};
+
+#[cfg(target_os = "windows")]
+const EXECUTABLE: &str = "Browser/firefox.exe";
+#[cfg(target_os = "macos")]
+const EXECUTABLE: &str = "Contents/MacOS/firefox";
+
+#[cfg(not(target_os = "linux"))]
+pub fn validate(value: &str) -> Result<PathBuf, &'static str> {
+    let path = Path::new(value);
+    if !path.is_absolute() || !path.ends_with(EXECUTABLE) || !path.is_file() {
+        return Err("Выберите исполняемый файл Tor Browser");
+    }
+    let root = path.parent().unwrap();
+    #[cfg(target_os = "windows")]
+    let companion = root.join("TorBrowser/Tor/tor.exe");
+    #[cfg(target_os = "macos")]
+    let companion = root.join("Tor/tor");
+    if !companion.is_file() {
+        return Err("Не найдены компоненты Tor Browser");
+    }
+    Ok(path.to_owned())
+}
+
+#[cfg(not(target_os = "linux"))]
+pub fn discover(data: &Path, home: &Path, downloads: &Path) -> Option<PathBuf> {
+    #[cfg(target_os = "windows")]
+    let folders = [home.join("Desktop/Tor Browser"), data.join("Tor Browser"),
+                   downloads.join("Tor Browser"), home.join("Tor Browser")];
+    #[cfg(target_os = "macos")]
+    let folders = [PathBuf::from("/Applications/Tor Browser.app"), home.join("Applications/Tor Browser.app"),
+                   downloads.join("Tor Browser.app"), data.join("Tor Browser.app")];
+    folders.iter().find_map(|dir| validate(dir.join(EXECUTABLE).to_str()?).ok())
 }

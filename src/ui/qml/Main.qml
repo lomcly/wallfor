@@ -745,7 +745,7 @@ ApplicationWindow {
                             Layout.fillWidth: true
                             verticalAlignment: Text.AlignVCenter
                             text: wallfor.activeBrowser?.failure
-                                  || (wallfor.twitchCodecMissing ? "Декодер H.264 недоступен в Fedora. Для Twitch установите libavcodec-freeworld." : "")
+                                  || (wallfor.twitchCodecMissing ? "В этой сборке Qt WebEngine недоступен декодер H.264." : "")
                             elide: Text.ElideRight; color: Theme.warn; font.family: Theme.family; font.pixelSize: 12
                         }
                         ToolAction {

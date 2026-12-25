@@ -1,3 +1,4 @@
+import QtQuick.Controls
 import QtQuick
 import QtQuick.Layouts
 import "../components"
@@ -28,7 +29,11 @@ ColumnLayout {
         ToolAction { iconName: "reload"; tip: "Обновить аудит"; enabled: !core.auditing; implicitHeight: 27; onClicked: core.refresh() }
     }
     Repeater {
-        model: [
+        model: Qt.platform.os !== "linux" ? [
+            {key: "Маршрут", value: app.routeLabel, tone: app.routeInk},
+            {key: report.firewallLabel || "Firewall", value: report.firewallText || "Нет данных", tone: Theme.secondary},
+            {key: report.platformLabel || "ОС", value: report.platformText || "Нет данных", tone: Theme.secondary}
+        ] : [
             {key: "Маршрут", value: app.routeLabel, tone: app.routeInk},
             {key: "Firewalld", value: report.firewall === "running" ? "Служба активна" : report.firewall === "stopped" ? "Служба не запущена" : "Неизвестно",
                 tone: report.firewall === "running" ? Theme.accent : report.firewall === "stopped" ? Theme.warn : Theme.muted},
@@ -50,6 +55,9 @@ ColumnLayout {
                     font.family: Theme.family
                     font.pixelSize: 12
                     elide: Text.ElideRight
+                    ToolTip.visible: statusHover.hovered && truncated
+                    ToolTip.text: text
+                    HoverHandler { id: statusHover }
                 }
             }
             Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Theme.line }

@@ -8,7 +8,7 @@ ColumnLayout {
     readonly property var snapshot: core.audit.network || ({})
     spacing: 8
 
-    DetailRow { Layout.fillWidth: true; iconName: "network"; title: "NetworkManager"; detail: snapshot.networkManager || "Статус неизвестен" }
+    DetailRow { Layout.fillWidth: true; iconName: "network"; title: Qt.platform.os === "linux" ? "NetworkManager" : "Сетевой стек"; detail: snapshot.networkManager || "Статус неизвестен" }
     DetailRow {
         Layout.fillWidth: true; iconName: "globe"; title: "Системные DNS"
         detail: !snapshot.dns ? "Нет данных" : snapshot.dns.length ? snapshot.dns.join("\n") : "Список пуст"
@@ -33,7 +33,7 @@ ColumnLayout {
             Layout.fillWidth: true
             iconName: "network"
             title: modelData.ifname
-            detail: [modelData.operstate].concat((modelData.addr_info || []).map(address => address.local + "/" + address.prefixlen)).join("\n")
+            detail: [modelData.operstate].concat((modelData.addr_info || []).map(address => address.local + (address.prefixlen == null ? "" : "/" + address.prefixlen))).join("\n")
         }
     }
     ToolAction { Layout.fillWidth: true; iconName: "reload"; outlined: true; text: "Обновить данные"; enabled: !core.auditing; onClicked: core.refresh() }

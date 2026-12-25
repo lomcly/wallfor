@@ -1,11 +1,13 @@
 pub mod settings;
+#[cfg(unix)]
+use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
 
 use crate::workspace::session::{State, default_state};
 use serde_json::Value;
 use std::{
     fs::{self, OpenOptions},
     io::{self, Write},
-    os::unix::fs::{DirBuilderExt, OpenOptionsExt},
+
     path::Path,
 };
 
@@ -27,22 +29,24 @@ pub fn save(path: &Path, value: &Value) -> io::Result<()> {
     let parent = path
         .parent()
         .ok_or_else(|| io::Error::other("Некорректный путь сессии"))?;
-    fs::DirBuilder::new()
-        .recursive(true)
-        .mode(0o700)
-        .create(parent)?;
+    let mut directory = fs::DirBuilder::new();
+    #[cfg(unix)]
+    directory.mode(0o700);
+    directory.recursive(true).create(parent)?;
     let temporary = path.with_extension(format!("{}.tmp", std::process::id()));
-    let mut output = OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .mode(0o600)
-        .open(&temporary)?;
+    let mut options = OpenOptions::new();
+    #[cfg(unix)]
+    options.mode(0o600);
+    let mut output = options.write(true).create_new(true).open(&temporary)?;
     let result = (|| {
         serde_json::to_writer(&mut output, &state)?;
         output.write_all(b"\n")?;
         output.sync_all()?;
+        drop(output);
         fs::rename(&temporary, path)?;
-        fs::File::open(parent)?.sync_all()
+        #[cfg(unix)]
+        fs::File::open(parent)?.sync_all()?;
+        Ok(())
     })();
     if result.is_err() {
         let _ = fs::remove_file(temporary);

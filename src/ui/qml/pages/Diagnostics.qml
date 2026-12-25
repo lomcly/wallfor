@@ -7,7 +7,7 @@ ColumnLayout {
     spacing: 8
     DetailRow {
         Layout.fillWidth: true; iconName: "activity"; title: "Локальная диагностика"
-        detail: "Читает интерфейсы, DNS, IPv4/IPv6, NetworkManager, firewalld и SELinux. Внешние проверки утечек не выполняются."
+        detail: "Читает интерфейсы, DNS, маршруты IPv4/IPv6 и доступные параметры защиты ОС. Внешние проверки утечек не выполняются."
     }
     Text {
         Layout.fillWidth: true; color: Theme.muted; wrapMode: Text.Wrap; font.family: Theme.family; font.pixelSize: 12

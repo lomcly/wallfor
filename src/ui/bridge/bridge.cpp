@@ -19,7 +19,9 @@
 #include <QStandardPaths>
 #include <QUuid>
 #include <QtConcurrentRun>
+#ifdef Q_OS_LINUX
 #include <dlfcn.h>
+#endif
 
 extern "C" char *wallfor_call(const char *);
 extern "C" void wallfor_free(char *);
@@ -82,10 +84,14 @@ WallforBridge::WallforBridge(QString sessionPath, QVariantMap isolatedProfile, b
 
 bool WallforBridge::h264DecoderMissing() const
 {
+#ifdef Q_OS_LINUX
     // Fedora Qt WebEngine links against the system FFmpeg. Other Qt builds may bundle it.
     using FindDecoder = const void *(*)(const char *);
     const auto findDecoder = reinterpret_cast<FindDecoder>(dlsym(RTLD_DEFAULT, "avcodec_find_decoder_by_name"));
     return findDecoder && !findDecoder("h264");
+#else
+    return false; // No system FFmpeg probe on platforms with bundled codecs.
+#endif
 }
 
 void WallforBridge::setAppearance(const QString &value)
@@ -206,6 +212,7 @@ QString WallforBridge::torProxyAddress()
 
 QString WallforBridge::openX11Host()
 {
+    if (!desktopWindowsAvailable()) return QStringLiteral("Требуется X11.");
     return startMode({"--x11-host"});
 }
 

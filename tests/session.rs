@@ -86,3 +86,16 @@ fn download_settings_persist() {
     assert_eq!(restored.download_directory, "/custom/downloads");
     assert!(restored.ask_download_path);
 }
+
+#[test]
+fn replace_session_in_unicode_directory() {
+    let dir = std::env::temp_dir().join(format!("Wallfor тест {}", std::process::id()));
+    let file = dir.join("session.json");
+    let mut state = default_state();
+    wallfor::storage::save(&file, &json!(state)).unwrap();
+    state.workspaces[0].name = "Пример".into();
+    wallfor::storage::save(&file, &json!(state)).unwrap();
+    assert_eq!(wallfor::storage::load(&file).unwrap().workspaces[0].name, "Пример");
+    std::fs::remove_file(file).unwrap();
+    std::fs::remove_dir(dir).unwrap();
+}

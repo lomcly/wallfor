@@ -21,8 +21,10 @@
 #include <QTextStream>
 #include <QThread>
 #include <cstdio>
+#ifdef Q_OS_LINUX
 #include <dlfcn.h>
 #include <unistd.h>
+#endif
 #include <QtWebEngineQuick/QtWebEngineQuick>
 #include <QtWebEngineCore/qtwebenginecoreglobal.h>
 
@@ -84,6 +86,7 @@ QString ensureTorDaemonRunning()
             return QStringLiteral("socks5://127.0.0.1:9050");
     }
 
+#ifdef Q_OS_LINUX
     // 3. Start user Tor daemon in background
     const auto appData = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/wallfor/tor");
     QDir().mkpath(appData);
@@ -119,12 +122,15 @@ QString ensureTorDaemonRunning()
         }
     }
 
+#endif
+    // Keep the existing proxy requirement even when no local listener is running.
     return QStringLiteral("socks5://127.0.0.1:9050");
 }
 }
 
 int main(int argc, char **argv)
 {
+#ifdef Q_OS_LINUX
     const auto mediaPath = QDir::homePath() + QStringLiteral("/.local/share/wallfor/media");
     if (QFileInfo(mediaPath + QStringLiteral("/libavcodec.so.62")).exists()) {
         const auto currentLd = QString::fromLocal8Bit(qgetenv("LD_LIBRARY_PATH"));
@@ -135,6 +141,7 @@ int main(int argc, char **argv)
             execv(argv[0], argv);
         }
     }
+#endif
     QString readinessChannel;
     if (argc >= 3 && QByteArray(argv[argc - 2]) == "--mode-ready") {
         readinessChannel = QString::fromUtf8(argv[argc - 1]);
@@ -154,9 +161,12 @@ int main(int argc, char **argv)
     auto sessionPath = storage + QStringLiteral("/session.json");
     auto lockPath = storage + QStringLiteral("/wallfor.lock");
     QVariantMap isolatedProfile;
-    bool x11Host = qEnvironmentVariableIsSet("DISPLAY");
+    bool x11Host = false;
+#ifdef WALLFOR_HAS_X11
     for (int i = 1; i < argc; ++i) {
-        if (argv[i] && QByteArray(argv[i]) == "--no-x11-host") {
+        if (argv[i] && QByteArray(argv[i]) == "--x11-host") {
+            x11Host = qEnvironmentVariableIsSet("DISPLAY");
+        } else if (argv[i] && QByteArray(argv[i]) == "--no-x11-host") {
             x11Host = false;
             break;
         }
@@ -165,6 +175,7 @@ int main(int argc, char **argv)
         qputenv("QT_QPA_PLATFORM", "xcb");
     }
 
+#endif
     QString targetUrl;
     for (int i = 1; i < argc; ++i) {
         if (argv[i] && argv[i][0] != '-') {
@@ -199,6 +210,7 @@ int main(int argc, char **argv)
         + " --disable-features=MediaRouter,AutofillServerCommunication,OptimizationHints,Translate";
     qputenv("QTWEBENGINE_CHROMIUM_FLAGS", flags);
 
+#ifdef Q_OS_LINUX
     if (QFileInfo(mediaPath + QStringLiteral("/libavcodec.so.62")).exists()) {
         dlopen(QFile::encodeName(mediaPath + "/libvvenc.so.1.13").constData(), RTLD_GLOBAL | RTLD_NOW);
         dlopen(QFile::encodeName(mediaPath + "/libx264.so.165").constData(), RTLD_GLOBAL | RTLD_NOW);
@@ -206,13 +218,16 @@ int main(int argc, char **argv)
         dlopen(QFile::encodeName(mediaPath + "/libavcodec.so.62").constData(), RTLD_GLOBAL | RTLD_NOW);
     }
 
+#endif
     const bool localDevToolsAvailable = configureLocalDevTools();
     QtWebEngineQuick::initialize();
     QGuiApplication app(argc, argv);
     // Keep the installed path even if the package replaces the executable while Wallfor is running.
     const auto launchProgram = invokedFile.isExecutable() ? invokedFile.absoluteFilePath()
                                                          : QCoreApplication::applicationFilePath();
+#ifdef Q_OS_LINUX
     app.setDesktopFileName(QStringLiteral("wallfor"));
+#endif
     app.setWindowIcon(QIcon(QStringLiteral(":/brand/wallfor.png")));
     QQuickStyle::setStyle(QStringLiteral("Basic"));
 

@@ -51,7 +51,13 @@ public:
     bool h264DecoderMissing() const;
     bool x11Host() const { return x11Host_; }
     DesktopWindows *embeddedWindows() { return &embeddedWindows_; }
-    bool desktopWindowsAvailable() const { return qEnvironmentVariableIsSet("DISPLAY"); }
+    bool desktopWindowsAvailable() const {
+#ifdef WALLFOR_HAS_X11
+        return qEnvironmentVariableIsSet("DISPLAY");
+#else
+        return false;
+#endif
+    }
     SiteCookies *siteCookies() { return &siteCookies_; }
     TrafficMonitor *traffic() { return &traffic_; }
     QVariantMap audit() const { return audit_; }

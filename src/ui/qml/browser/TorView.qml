@@ -21,7 +21,7 @@ ColumnLayout {
         detail: "В окне Tor Browser откройте Настройки → Приватность и защита → Уровень безопасности. Wallfor запускает установленный браузер с его текущими настройками."
     }
     DetailRow {
-        Layout.fillWidth: true; iconName: "terminal"; title: "Системная служба tor"
+        Layout.fillWidth: true; iconName: "terminal"; title: "Системная служба tor"; visible: Qt.platform.os === "linux"
         detail: core.audit.torDaemon === "active" ? "Активна" : core.audit.torDaemon === "inactive" ? "Неактивна"
               : core.audit.torDaemon === "missing" ? "Служба не найдена" : "Статус неизвестен"
     }
@@ -50,8 +50,8 @@ ColumnLayout {
     }
     FileDialog {
         id: picker
-        title: "Выберите start-tor-browser.desktop из официального архива"
-        nameFilters: ["Лаунчер Tor Browser (start-tor-browser.desktop)"]
+        title: "Выберите лаунчер Tor Browser"
+        nameFilters: Qt.platform.os === "windows" ? ["Tor Browser (firefox.exe)"] : Qt.platform.os === "osx" ? ["Tor Browser (firefox)"] : ["Tor Browser (start-tor-browser.desktop)"]
         onAccepted: page.app.setSetting("torLauncher", core.localPath(selectedFile))
     }
 }
