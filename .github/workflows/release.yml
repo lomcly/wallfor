@@ -1,0 +1,28 @@
+name: Publish desktop packages
+on:
+  push:
+    tags: ['v*']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fetch packages from the tested main commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          run=$(gh run list --workflow desktop.yml --commit "$GITHUB_SHA" --branch main --event push --status success --json databaseId --jq '.[0].databaseId')
+          test -n "$run"
+          gh run download "$run" -n package-Windows -D packages
+          gh run download "$run" -n package-macOS -D packages
+          cd packages
+          test -f Wallfor-Windows-x64.zip
+          test -f Wallfor-macOS-*.zip
+          for package in *.zip; do unzip -tq "$package"; done
+          sha256sum *.zip > SHA256SUMS-desktop.txt
+          gh release create "$TAG" --verify-tag --draft --prerelease --title "Wallfor ${TAG} — Desktop preview" --notes "Desktop preview" *.zip SHA256SUMS-desktop.txt

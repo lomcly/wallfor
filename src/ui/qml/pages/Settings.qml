@@ -62,7 +62,7 @@ ColumnLayout {
             ]
             textRole: "label"
             valueRole: "value"
-            currentValue: core.appearance
+            currentIndex: model.findIndex(item => item.value === core.appearance)
             onActivated: core.appearance = currentValue
         }
     }
@@ -108,11 +108,7 @@ ColumnLayout {
             ]
             textRole: "label"
             valueRole: "value"
-            currentValue: {
-                const cur = app.state.searchEngine || ""
-                if (cur.includes("google") || cur.includes("yandex")) return "https://duckduckgo.com/?q="
-                return cur || "https://duckduckgo.com/?q="
-            }
+            currentIndex: Math.max(0, model.findIndex(item => item.value === app.state.searchEngine))
             onActivated: app.setSetting("searchEngine", currentValue)
         }
     }
@@ -181,7 +177,7 @@ ColumnLayout {
             ]
             textRole: "label"
             valueRole: "value"
-            currentValue: app.state.securityLevel || "safer"
+            currentIndex: model.findIndex(item => item.value === (app.state.securityLevel || "safer"))
             onActivated: {
                 app.setSetting("securityLevel", currentValue)
                 app.reloadActiveTabs()

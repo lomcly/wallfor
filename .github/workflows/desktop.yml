@@ -1,5 +1,11 @@
 name: Desktop builds
-on: [push, workflow_dispatch]
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -35,6 +41,7 @@ jobs:
         run: |
           windeployqt --release --qmldir src/ui/qml stage/bin/wallfor.exe
           if ($LASTEXITCODE) { exit 1 }
+          if (!(Test-Path stage/bin/QtWebEngineProcess.exe)) { throw 'Missing QtWebEngineProcess' }
           $env:QT_QPA_PLATFORM = 'offscreen'
           stage/bin/wallfor.exe --check-ui
           if ($LASTEXITCODE) { exit 1 }
@@ -44,6 +51,7 @@ jobs:
         if: runner.os == 'macOS'
         run: |
           macdeployqt stage/wallfor.app -qmldir=src/ui/qml -always-overwrite
+          test -d stage/wallfor.app/Contents/Frameworks/QtWebEngineCore.framework
           codesign --force --deep --sign - stage/wallfor.app
           codesign --verify --deep stage/wallfor.app
           QT_QPA_PLATFORM=offscreen stage/wallfor.app/Contents/MacOS/wallfor --check-ui
@@ -57,24 +65,3 @@ jobs:
           compression-level: 0
           if-no-files-found: error
           retention-days: 7
-
-  release:
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
-    needs: desktop
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: package-*
-          merge-multiple: true
-      - name: Attach verified desktop packages
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          TAG: v0.1.0
-        run: |
-          sha256sum Wallfor-*.zip > SHA256SUMS-desktop.txt
-          test "$(gh api repos/"$GH_REPO"/git/ref/tags/"$TAG" --jq .object.sha)" = "$GITHUB_SHA"
-          gh release upload "$TAG" Wallfor-*.zip SHA256SUMS-desktop.txt
